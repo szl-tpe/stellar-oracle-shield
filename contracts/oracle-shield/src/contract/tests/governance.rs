@@ -464,6 +464,7 @@ fn test_schedule_governance_parameters() {
     let new_governance_parameters = GovernanceParameters {
         timelock_delay_seconds: governance_parameters_constraints.min_timelock_delay_seconds - 1,
         execution_window_seconds: 86_400,
+        warden: None,
     };
 
     let ret = client.try_schedule_action(&Action::SetGovernanceParameters(
@@ -474,6 +475,7 @@ fn test_schedule_governance_parameters() {
     let new_governance_parameters = GovernanceParameters {
         timelock_delay_seconds: governance_parameters_constraints.max_timelock_delay_seconds + 1,
         execution_window_seconds: 86_400,
+        warden: None,
     };
 
     let ret = client.try_schedule_action(&Action::SetGovernanceParameters(
@@ -484,6 +486,7 @@ fn test_schedule_governance_parameters() {
     let new_governance_parameters = GovernanceParameters {
         timelock_delay_seconds: governance_parameters_constraints.min_timelock_delay_seconds,
         execution_window_seconds: 86_400,
+        warden: Some(admin_address.clone()),
     };
 
     let action = Action::SetGovernanceParameters(new_governance_parameters.clone());
@@ -520,10 +523,36 @@ fn test_schedule_governance_parameters() {
 
     let events = env.events().all();
     let governance_param_changed_event = GovernanceParamsChange {
-        parameters: new_governance_parameters,
+        parameters: new_governance_parameters.clone(),
     };
     let expected = [governance_param_changed_event.to_xdr(&env, &contract_id)];
     assert_eq!(events, expected);
 
     assert_eq!(client.get_governance_params(), new_governance_parameters);
+}
+
+#[test]
+fn test_pause_resume() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (client, _, _, _) = build_contract_client_with_warden(&env);
+
+    assert_eq!(client.contract_status(), ContractStatus::Active);
+
+    client.schedule_action(&Action::Activate);
+
+    client.pause();
+
+    assert_eq!(client.contract_status(), ContractStatus::Paused);
+    assert_eq!(client.get_scheduled_action(), None);
+
+    let timelock_delay_seconds = client.get_governance_params().timelock_delay_seconds;
+    let valid_after = env.ledger().timestamp() + timelock_delay_seconds;
+    let id = client.schedule_action(&Action::Activate);
+
+    env.ledger().set_timestamp(valid_after);
+    client.execute_scheduled_action(&id);
+
+    assert_eq!(client.contract_status(), ContractStatus::Active);
 }

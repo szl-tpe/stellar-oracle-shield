@@ -25,6 +25,10 @@ pub enum Action {
     ///
     /// restricted to admin
     AdminTransfer(Address),
+    /// contract reactivation
+    ///
+    /// restricted to admin
+    Activate,
 }
 
 /// oracle shield scheduled actions

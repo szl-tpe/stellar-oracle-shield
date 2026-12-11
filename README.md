@@ -225,6 +225,7 @@ Typical worflow:
 | GovernanceParamsChange | GovernanceParameters   |
 | Upgraded               | BytesN<32> (wasm hash) |
 | AdminTransfered        | Address (new admin)    |
+| ContractStatusChanged  | ContractStatus         |
 
 | Scoring Events | topic1 type    | topic2 type     | value type  |
 | -------------- | -------------- | --------------- | ----------- |
@@ -534,8 +535,9 @@ The contract currently defines the following errors:
 | 711 | `ScheduledOperationInProgress` | a scheduled operation is already in progress - cancel it first |
 | 712 | `InvalidParam` | a parameter change is invalid (e.g. out of range) |
 | 713 | `ScheduledOperationMismatch` | The supplied action identifier does not match the currently scheduled action. |
+| 714 | `ContractPaused` | The contract is currently paused. |
 
-For integrations guarding financial operations, `PairNotCovered`, `StaleInput`, and `QuorumNotReached` should normally be handled conservatively rather than ignored.
+For integrations guarding financial operations, `PairNotCovered`, `StaleInput`, `QuorumNotReached` and `ContractPaused` should normally be handled conservatively rather than ignored.
 
 ## Upgrading the Contract
 
