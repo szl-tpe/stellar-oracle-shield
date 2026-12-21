@@ -31,7 +31,7 @@ fn test_set_score() {
     let ret = client.try_set_score(&operator_address, &base, &quote, &12345678_u32);
     assert_eq!(ret, Err(Ok(Error::ScoreBounds)));
 
-    client.stop_contract();
+    client.pause();
 
     assert_eq!(
         client.try_set_score(&operator_address, &base, &quote, &12345678_u32),
@@ -83,7 +83,7 @@ fn test_set_scores() {
     assert_eq!(client.get_score(&base, &quote1), 12);
     assert_eq!(client.get_score(&base, &quote2), 80);
 
-    client.stop_contract();
+    client.pause();
 
     assert_eq!(
         client.try_set_scores(&operator_address, &scores),

@@ -35,5 +35,5 @@ def run(simulator: Simulator):
     with pytest.raises(SendTransactionFailedError) as error_returned:
         admin.schedule_set_quorum(1, [signer_b, signer_hacked])
 
-    admin.schedule_set_quorum(1, [signer_b, signer_c])
-    admin.execute_set_parameters([signer_b, signer_c])
+    id = admin.schedule_set_quorum(1, [signer_b, signer_c])
+    admin.execute_scheduled_action(id, [signer_b, signer_c])

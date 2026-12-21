@@ -25,7 +25,7 @@ fn test_get_score() {
         Err(Ok(Error::PairNotCovered))
     );
 
-    client.stop_contract();
+    client.pause();
 
     assert_eq!(
         client.try_get_score(&quote, &quote),
@@ -71,7 +71,7 @@ fn test_get_status() {
         Err(Ok(Error::PairNotCovered))
     );
 
-    client.stop_contract();
+    client.pause();
 
     assert_eq!(
         client.try_get_status(&quote, &quote),
@@ -88,7 +88,7 @@ fn test_get_contract_status() {
 
     assert_eq!(client.contract_status(), ContractStatus::Active);
 
-    client.stop_contract();
+    client.pause();
 
     assert_eq!(client.contract_status(), ContractStatus::Paused);
 }

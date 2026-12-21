@@ -28,7 +28,7 @@ def run(simulator: Simulator):
     contract_status = admin.contract_status()
     assert contract_status.kind == ContractStatusKind.Active
 
-    admin.stop_contract()
+    admin.pause()
     contract_status = admin.contract_status()
     assert contract_status.kind == ContractStatusKind.Paused
 
@@ -44,10 +44,10 @@ def run(simulator: Simulator):
 
     timelock_delay_seconds = admin.activate_timelock()
 
-    admin.schedule_activation()
+    id = admin.schedule_activation()
 
     time.sleep(timelock_delay_seconds)
-    admin.execute_activation()
+    admin.execute_scheduled_action(id)
     contract_status = admin.contract_status()
     assert contract_status.kind == ContractStatusKind.Active
 
@@ -56,28 +56,26 @@ def run(simulator: Simulator):
     assert score == 10, score
 
     warden = simulator.create_funded_account()
-    admin.schedule_set_governance_params(
+    id = admin.schedule_set_governance_params(
         GovernanceParameters(
-            **{
-                "timelock_delay_seconds": 0,
-                "execution_window_seconds": 3600,
-                "warden": warden.public_key,
-            }
+            timelock_delay_seconds=0,
+            execution_window_seconds=3600,
+            warden=warden.public_key,
         )
     )
     time.sleep(timelock_delay_seconds)
-    admin.execute_set_governance_params()
+    admin.execute_scheduled_action(id)
 
     with expect_needs_more_signatures() as error_returned:
-        admin.stop_contract()
+        admin.pause()
     assert error_returned.error
 
     warden_client = Admin(warden, simulator.get_contract_client())
-    warden_client.stop_contract()
+    warden_client.pause()
 
     contract_status = admin.contract_status()
     assert contract_status.kind == ContractStatusKind.Paused
 
-    admin.schedule_activation()
-    admin.execute_activation()
+    id = admin.schedule_activation()
+    admin.execute_scheduled_action(id)
     assert admin.contract_status().kind == ContractStatusKind.Active
