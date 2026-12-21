@@ -46,7 +46,7 @@ pub trait Governance {
 
     /// pause the contract
     ///
-    /// restricted to warden
+    /// restricted to warden if set, to admin otherwise
     fn pause(env: Env) -> Result<(), Error>;
 
     /// scheduled action if any

@@ -287,6 +287,16 @@ impl Contract {
                 governance_parameters.execution_window_seconds = execution_window_seconds;
                 Action::SetGovernanceParameters(governance_parameters)
             }
+            DiffAction::SetWarden(warden) => {
+                let mut governance_parameters = Self::get_governance_params(&env);
+                governance_parameters.warden = Some(warden);
+                Action::SetGovernanceParameters(governance_parameters)
+            }
+            DiffAction::RemoveWarden => {
+                let mut governance_parameters = Self::get_governance_params(&env);
+                governance_parameters.warden = None;
+                Action::SetGovernanceParameters(governance_parameters)
+            }
         };
 
         Self::schedule_action(env, action)
@@ -359,7 +369,7 @@ impl Contract {
     fn get_warden(env: &Env) -> Result<Address, Error> {
         Self::get_governance_params(env)
             .warden
-            .map_or_else(|| Self::get_admin(&env), Ok)
+            .map_or_else(|| Self::get_admin(env), Ok)
     }
 
     fn get_operators(env: &Env) -> Map<Address, ()> {
@@ -649,7 +659,7 @@ impl stellar_oracle_shield_client::Governance for Contract {
 
     /// pause the contract
     ///
-    /// restricted to warden
+    /// restricted to warden if set, to admin otherwise
     fn pause(env: Env) -> Result<(), Error> {
         let warden = Contract::get_warden(&env)?;
         warden.require_auth();

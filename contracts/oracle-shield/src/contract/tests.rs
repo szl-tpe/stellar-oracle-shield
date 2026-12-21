@@ -145,16 +145,16 @@ trait WaitTimelock {
     /// ensure execute_xxx won't trigger a TimedLocked error
     fn _wait_timelock(self: &Self);
 
-    /// direct max staleness setter (bypass time locked schedule_set_max_staleness)
+    /// direct max staleness setter (bypass time lock mechanism)
     fn _set_max_staleness(self: &Self, max_staleness: u64);
 
-    /// direct quorum setter (bypass time locked schedule_set_quorum)
+    /// direct quorum setter (bypass time lock mechanism)
     fn _set_quorum(self: &Self, quorum: u32);
 
-    /// direct operators setter (bypass time locked schedule_add_operator)
+    /// direct operators setter (bypass time lock mechanism)
     fn _add_operator(self: &Self, operator: Address);
 
-    /// direct operators setter (bypass time locked schedule_remove_operator)
+    /// direct operators setter (bypass time lock mechanism)
     fn _remove_operator(self: &Self, operator: Address);
 }
 

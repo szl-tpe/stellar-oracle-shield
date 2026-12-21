@@ -198,10 +198,7 @@ fn test_admin_transfer() {
     );
 
     let id = client.schedule_action(&action);
-
-    env.ledger()
-        .set_timestamp(env.ledger().timestamp() + governance_parameters.timelock_delay_seconds);
-
+    client._wait_timelock();
     client.execute_scheduled_action(&id);
     assert_eq!(
         env.auths(),
@@ -536,23 +533,85 @@ fn test_pause_resume() {
     let env = Env::default();
     env.mock_all_auths();
 
-    let (client, _, _, _) = build_contract_client_with_warden(&env);
+    let (client, contract_id, _, _) = build_contract_client_with_warden(&env);
+    let governance_parameters = client.get_governance_params();
 
     assert_eq!(client.contract_status(), ContractStatus::Active);
 
     client.schedule_action(&Action::Activate);
 
     client.pause();
+    assert_eq!(
+        env.auths(),
+        [contract_auth_for(
+            &env,
+            governance_parameters.warden.unwrap(),
+            contract_id.clone(),
+            "pause",
+            ()
+        )]
+    );
 
     assert_eq!(client.contract_status(), ContractStatus::Paused);
     assert_eq!(client.get_scheduled_action(), None);
 
-    let timelock_delay_seconds = client.get_governance_params().timelock_delay_seconds;
-    let valid_after = env.ledger().timestamp() + timelock_delay_seconds;
     let id = client.schedule_action(&Action::Activate);
-
-    env.ledger().set_timestamp(valid_after);
+    client._wait_timelock();
     client.execute_scheduled_action(&id);
 
     assert_eq!(client.contract_status(), ContractStatus::Active);
+}
+
+#[test]
+fn test_warden() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (client, contract_id, _, admin) = build_contract_client(&env);
+
+    client.pause();
+    assert_eq!(
+        env.auths(),
+        [contract_auth_for(
+            &env,
+            admin.clone(),
+            contract_id.clone(),
+            "pause",
+            ()
+        )]
+    );
+
+    let warden = Address::generate(&env);
+    let id = client.schedule_diff_action(&DiffAction::SetWarden(warden.clone()));
+    client._wait_timelock();
+    client.execute_scheduled_action(&id);
+
+    client.pause();
+    assert_eq!(
+        env.auths(),
+        [contract_auth_for(
+            &env,
+            warden.clone(),
+            contract_id.clone(),
+            "pause",
+            ()
+        )]
+    );
+
+    client._wait_timelock();
+    let id = client.schedule_diff_action(&DiffAction::RemoveWarden);
+    client._wait_timelock();
+    client.execute_scheduled_action(&id);
+
+    client.pause();
+    assert_eq!(
+        env.auths(),
+        [contract_auth_for(
+            &env,
+            admin.clone(),
+            contract_id.clone(),
+            "pause",
+            ()
+        )]
+    );
 }
